@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cryptography.Wrappers/Cryptography.Wrappers.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cryptography.Wrappers.UnitTests/Cryptography.Wrappers.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/_items/">
+    <File Path=".editorconfig" />
+    <File Path="CHANGELOG.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+</Solution>
