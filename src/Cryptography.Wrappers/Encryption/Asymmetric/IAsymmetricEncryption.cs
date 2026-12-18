@@ -24,7 +24,7 @@ public interface IAsymmetricEncryption
 	/// <param name="text">Text to encrypt.</param>
 	/// <param name="encoding">Encoding of the string.</param>
 	/// <param name="publicKey">Public key to use for the encryption.</param>
-	byte[] Encrypt(string text, Encoding encoding, string publicKey);
+	byte[] Encrypt(string text, Encoding encoding, byte[] publicKey);
 
 	/// <summary>
 	///     Encrypt the specified bytes using the given key pair.
@@ -38,7 +38,7 @@ public interface IAsymmetricEncryption
 	/// </summary>
 	/// <param name="bytes">Bytes to encrypt.</param>
 	/// <param name="publicKey">Encryption key to use for the encryption.</param>
-	byte[] Encrypt(byte[] bytes, string publicKey);
+	byte[] Encrypt(byte[] bytes, byte[] publicKey);
 
 	/// <summary>
 	///     Decrypt the specified bytes using the key pair into a string, encoded using the
@@ -56,7 +56,7 @@ public interface IAsymmetricEncryption
 	/// <param name="bytes">Bytes to decrypt.</param>
 	/// <param name="encoding">Encoding of the string.</param>
 	/// <param name="privateKey">Decryption key to use for the decryption.</param>
-	string Decrypt(byte[] bytes, Encoding encoding, string privateKey);
+	string Decrypt(byte[] bytes, Encoding encoding, byte[] privateKey);
 
 	/// <summary>
 	///     Decrypt the specified bytes using the given key pair.
@@ -70,5 +70,5 @@ public interface IAsymmetricEncryption
 	/// </summary>
 	/// <param name="bytes">Bytes to decrypt.</param>
 	/// <param name="privateKey">Private key to use for the decryption.</param>
-	byte[] Decrypt(byte[] bytes, string privateKey);
+	byte[] Decrypt(byte[] bytes, byte[] privateKey);
 }

@@ -1,4 +1,4 @@
-namespace Cryptography.Wrappers.Signing;
+namespace Cryptography.Wrappers.Authentication;
 
 public delegate KeyedHashAlgorithm KeyedHashAlgorithmFactory(byte[] key);
 

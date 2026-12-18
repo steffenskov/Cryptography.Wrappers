@@ -1,47 +1,48 @@
 ﻿namespace Cryptography.Wrappers.Encryption.Asymmetric;
 
+public enum RsaPaddingMode : byte
+{
+	Pkcs1 = 0,
+	OaepSHA1 = 1
+}
+
 /// <summary>
 ///     Wrapper around the asymmetrical RSA encryption. Offers encryption/decryption using a pair of
 ///     keys (public / private).
 /// </summary>
 public class RSA : IAsymmetricEncryption
 {
+	private static readonly byte[] _header = [.. "CRYP"u8];
+	private readonly RsaPaddingMode _paddingMode;
+
 	/// <summary>
 	///     Initializes a new instance of the <see cref="RSA" /> class.
 	/// </summary>
-	public RSA()
+	/// <param name="paddingMode">Which padding mode to use, defaults to the more modern OaepSHA1</param>
+	public RSA(RsaPaddingMode paddingMode = RsaPaddingMode.OaepSHA1)
 	{
-	}
-
-	AsymmetricKeyPair IAsymmetricEncryption.GenerateKeyPair()
-	{
-		return GenerateKeyPair();
+		_paddingMode = paddingMode;
 	}
 
 	/// <summary>
 	///     Generates a new unique key pair.
 	/// </summary>
 	/// <returns>The key pair.</returns>
-	public RSAKeyPair GenerateKeyPair()
+	public AsymmetricKeyPair GenerateKeyPair()
 	{
 		using var cipher = new RSACryptoServiceProvider();
 		cipher.PersistKeyInCsp = false;
-		return new RSAKeyPair(cipher.ToXmlString(false), cipher.ToXmlString(true));
+		return new AsymmetricKeyPair(cipher.ExportSubjectPublicKeyInfo(), cipher.ExportPkcs8PrivateKey());
 	}
 
-	/// <summary>
-	///     Represent a pair of matching public and private keys.
-	/// </summary>
-	public class RSAKeyPair : AsymmetricKeyPair
+	private static RSAEncryptionPadding GetEncryptionPadding(RsaPaddingMode paddingMode)
 	{
-		/// <summary>
-		///     Initializes a new instance of the <see cref="RSAKeyPair" /> class.
-		/// </summary>
-		/// <param name="publicKey">Public key.</param>
-		/// <param name="privateKey">Private key.</param>
-		public RSAKeyPair(string publicKey, string privateKey) : base(publicKey, privateKey)
+		return paddingMode switch
 		{
-		}
+			RsaPaddingMode.Pkcs1 => RSAEncryptionPadding.Pkcs1,
+			RsaPaddingMode.OaepSHA1 => RSAEncryptionPadding.OaepSHA1,
+			_ => throw new NotSupportedException($"RsaPaddingMode value {paddingMode} is not supported")
+		};
 	}
 
 	#region Encryption
@@ -55,10 +56,9 @@ public class RSA : IAsymmetricEncryption
 	/// <param name="keyPair">Key pair to use for the encryption.</param>
 	public byte[] Encrypt(string text, Encoding encoding, AsymmetricKeyPair keyPair)
 	{
-		if (keyPair == null)
-		{
-			throw new ArgumentNullException(nameof(keyPair));
-		}
+		ArgumentNullException.ThrowIfNull(text);
+		ArgumentNullException.ThrowIfNull(encoding);
+		ArgumentNullException.ThrowIfNull(keyPair);
 
 		return Encrypt(text, encoding, keyPair.PublicKey);
 	}
@@ -70,17 +70,11 @@ public class RSA : IAsymmetricEncryption
 	/// <param name="text">Text to encrypt.</param>
 	/// <param name="encoding">Encoding of the string.</param>
 	/// <param name="publicKey">Public key to use for the encryption.</param>
-	public byte[] Encrypt(string text, Encoding encoding, string publicKey)
+	public byte[] Encrypt(string text, Encoding encoding, byte[] publicKey)
 	{
-		if (text == null)
-		{
-			throw new ArgumentNullException(nameof(text));
-		}
-
-		if (encoding == null)
-		{
-			throw new ArgumentNullException(nameof(encoding));
-		}
+		ArgumentNullException.ThrowIfNull(text);
+		ArgumentNullException.ThrowIfNull(encoding);
+		ArgumentNullException.ThrowIfNull(publicKey);
 
 		return Encrypt(encoding.GetBytes(text), publicKey);
 	}
@@ -92,10 +86,8 @@ public class RSA : IAsymmetricEncryption
 	/// <param name="keyPair">Key pair to use for the encryption.</param>
 	public byte[] Encrypt(byte[] bytes, AsymmetricKeyPair keyPair)
 	{
-		if (keyPair == null)
-		{
-			throw new ArgumentNullException(nameof(keyPair));
-		}
+		ArgumentNullException.ThrowIfNull(bytes);
+		ArgumentNullException.ThrowIfNull(keyPair);
 
 		return Encrypt(bytes, keyPair.PublicKey);
 	}
@@ -105,10 +97,11 @@ public class RSA : IAsymmetricEncryption
 	/// </summary>
 	/// <param name="bytes">Bytes to encrypt.</param>
 	/// <param name="publicKey">Encryption key to use for the encryption.</param>
-	public byte[] Encrypt(byte[] bytes, string publicKey)
+	public byte[] Encrypt(byte[] bytes, byte[] publicKey)
 	{
 		using var cipher = CreateCipherForEncryption(publicKey);
-		return cipher.Encrypt(bytes, false);
+		var encryptedValue = cipher.Encrypt(bytes, GetEncryptionPadding(_paddingMode));
+		return [.. _header, (byte)_paddingMode, .. encryptedValue];
 	}
 
 	#endregion Encryption
@@ -124,10 +117,9 @@ public class RSA : IAsymmetricEncryption
 	/// <param name="keyPair">Key pair to use for the decryption.</param>
 	public string Decrypt(byte[] bytes, Encoding encoding, AsymmetricKeyPair keyPair)
 	{
-		if (keyPair == null)
-		{
-			throw new ArgumentNullException(nameof(keyPair));
-		}
+		ArgumentNullException.ThrowIfNull(bytes);
+		ArgumentNullException.ThrowIfNull(encoding);
+		ArgumentNullException.ThrowIfNull(keyPair);
 
 		return Decrypt(bytes, encoding, keyPair.PrivateKey);
 	}
@@ -139,12 +131,11 @@ public class RSA : IAsymmetricEncryption
 	/// <param name="bytes">Bytes to decrypt.</param>
 	/// <param name="encoding">Encoding of the string.</param>
 	/// <param name="privateKey">Decryption key to use for the decryption.</param>
-	public string Decrypt(byte[] bytes, Encoding encoding, string privateKey)
+	public string Decrypt(byte[] bytes, Encoding encoding, byte[] privateKey)
 	{
-		if (encoding == null)
-		{
-			throw new ArgumentNullException(nameof(encoding));
-		}
+		ArgumentNullException.ThrowIfNull(bytes);
+		ArgumentNullException.ThrowIfNull(encoding);
+		ArgumentNullException.ThrowIfNull(privateKey);
 
 		return encoding.GetString(Decrypt(bytes, privateKey));
 	}
@@ -156,10 +147,7 @@ public class RSA : IAsymmetricEncryption
 	/// <param name="keyPair">Key pair to use for the decryption.</param>
 	public byte[] Decrypt(byte[] bytes, AsymmetricKeyPair keyPair)
 	{
-		if (keyPair == null)
-		{
-			throw new ArgumentNullException(nameof(keyPair));
-		}
+		ArgumentNullException.ThrowIfNull(keyPair);
 
 		return Decrypt(bytes, keyPair.PrivateKey);
 	}
@@ -169,42 +157,63 @@ public class RSA : IAsymmetricEncryption
 	/// </summary>
 	/// <param name="bytes">Bytes to decrypt.</param>
 	/// <param name="privateKey">Private key to use for the decryption.</param>
-	public byte[] Decrypt(byte[] bytes, string privateKey)
+	public byte[] Decrypt(byte[] bytes, byte[] privateKey)
 	{
-		if (bytes == null)
-		{
-			throw new ArgumentNullException(nameof(bytes));
-		}
+		ArgumentNullException.ThrowIfNull(bytes);
+		ArgumentNullException.ThrowIfNull(privateKey);
 
 		using var cipher = CreateCipherForDecryption(privateKey);
-		return cipher.Decrypt(bytes, false);
+
+		var bytesAsSpan = bytes.AsSpan();
+
+		var hasHeader = bytesAsSpan.Length > 4 && bytesAsSpan[..4].SequenceEqual(_header);
+
+		if (!hasHeader)
+		{
+			return cipher.Decrypt(bytes, RSAEncryptionPadding.Pkcs1);
+		}
+
+		var paddingMode = (RsaPaddingMode)bytesAsSpan[4];
+		var encryptedBytes = bytesAsSpan[5..];
+		var padding = GetEncryptionPadding(paddingMode);
+		return cipher.Decrypt(encryptedBytes, padding);
 	}
 
 	#endregion Decryption
 
 	#region Cipher creation
 
-	private static RSACryptoServiceProvider CreateCipherForDecryption(string privateKey)
+	private static RSACryptoServiceProvider CreateCipherForDecryption(byte[] privateKey)
 	{
-		if (privateKey == null)
-		{
-			throw new ArgumentNullException(nameof(privateKey));
-		}
+		ArgumentNullException.ThrowIfNull(privateKey);
 
 		var cipher = new RSACryptoServiceProvider { PersistKeyInCsp = false };
-		cipher.FromXmlString(privateKey);
+		if (privateKey[0] == '<')
+		{
+			cipher.FromXmlString(Encoding.UTF8.GetString(privateKey));
+		}
+		else
+		{
+			cipher.ImportPkcs8PrivateKey(privateKey, out _);
+		}
+
 		return cipher;
 	}
 
-	private static RSACryptoServiceProvider CreateCipherForEncryption(string publicKey)
+	static internal RSACryptoServiceProvider CreateCipherForEncryption(byte[] publicKey)
 	{
-		if (publicKey == null)
-		{
-			throw new ArgumentNullException(nameof(publicKey));
-		}
+		ArgumentNullException.ThrowIfNull(publicKey);
 
 		var cipher = new RSACryptoServiceProvider { PersistKeyInCsp = false };
-		cipher.FromXmlString(publicKey);
+		if (publicKey[0] == '<')
+		{
+			cipher.FromXmlString(Encoding.UTF8.GetString(publicKey));
+		}
+		else
+		{
+			cipher.ImportSubjectPublicKeyInfo(publicKey, out _);
+		}
+
 		return cipher;
 	}
 

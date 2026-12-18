@@ -1,4 +1,6 @@
 using Cryptography.Wrappers.Encryption.Symmetric;
+using Cryptography.Wrappers.KeyExchange;
+using MLKem = System.Security.Cryptography.MLKem;
 
 namespace Cryptography.Wrappers.Encryption.Asymmetric;
 
@@ -34,11 +36,13 @@ public class MLKemHybrid : IAsymmetricEncryption
 	/// <returns>The key pair.</returns>
 	public AsymmetricKeyPair GenerateKeyPair()
 	{
-		using var receiver = MLKem.GenerateKey(_algorithm);
-		var encapsulationKey = receiver.ExportEncapsulationKey(); // public, share it
-		var decapsulationKey = receiver.ExportDecapsulationKey(); // private, keep secret
+		var mlKemKeyPair = new KeyExchange.MLKem(_algorithm).GenerateKeyPair();
+		var x25519KeyPair = new X25519().GenerateKeyPair();
 
-		return new AsymmetricKeyPair(Convert.ToBase64String(encapsulationKey), Convert.ToBase64String(decapsulationKey));
+		var compositePublicKey = MLKemX25519KeyComposer.Compose(mlKemKeyPair.PublicKey, x25519KeyPair.PublicKey);
+		var compositePrivateKey = MLKemX25519KeyComposer.Compose(mlKemKeyPair.PrivateKey, x25519KeyPair.PrivateKey);
+
+		return new AsymmetricKeyPair(compositePublicKey, compositePrivateKey);
 	}
 
 	#region Encrypt
@@ -65,12 +69,11 @@ public class MLKemHybrid : IAsymmetricEncryption
 	/// <param name="text">Text to encrypt.</param>
 	/// <param name="encoding">Encoding of the string.</param>
 	/// <param name="publicKey">Public key to use for the encryption.</param>
-	public byte[] Encrypt(string text, Encoding encoding, string publicKey)
+	public byte[] Encrypt(string text, Encoding encoding, byte[] publicKey)
 	{
 		ArgumentNullException.ThrowIfNull(text);
 		ArgumentNullException.ThrowIfNull(encoding);
 		ArgumentNullException.ThrowIfNull(publicKey);
-		ArgumentException.ThrowIfNullOrWhiteSpace(publicKey);
 		return Encrypt(encoding.GetBytes(text), publicKey);
 	}
 
@@ -91,11 +94,10 @@ public class MLKemHybrid : IAsymmetricEncryption
 	/// </summary>
 	/// <param name="bytes">Bytes to encrypt.</param>
 	/// <param name="publicKey">Encryption key to use for the encryption.</param>
-	public byte[] Encrypt(byte[] bytes, string publicKey)
+	public byte[] Encrypt(byte[] bytes, byte[] publicKey)
 	{
 		ArgumentNullException.ThrowIfNull(bytes);
 		ArgumentNullException.ThrowIfNull(publicKey);
-		ArgumentException.ThrowIfNullOrWhiteSpace(publicKey);
 		var (cipherText, sharedSecret) = Encapsulate(publicKey);
 
 		var aes = new AES();
@@ -104,9 +106,11 @@ public class MLKemHybrid : IAsymmetricEncryption
 		return [.. cipherLength, .. cipherText, .. encryptedBytes];
 	}
 
-	private (byte[] CipherText, byte[] SharedSecret) Encapsulate(string publicKey)
+	private (byte[] CipherText, byte[] SharedSecret) Encapsulate(byte[] publicKey)
 	{
-		using var sender = MLKem.ImportEncapsulationKey(_algorithm, Convert.FromBase64String(publicKey));
+		var (mlKemKey, x25519Key) = MLKemX25519KeyComposer.Decompose(publicKey);
+		
+		using var sender = MLKem.ImportEncapsulationKey(_algorithm, mlKemKey);
 		sender.Encapsulate(out var cipherText, out var sharedSecret);
 
 		return (cipherText, sharedSecret);
@@ -138,12 +142,11 @@ public class MLKemHybrid : IAsymmetricEncryption
 	/// <param name="bytes">Bytes to decrypt.</param>
 	/// <param name="encoding">Encoding of the string.</param>
 	/// <param name="privateKey">Decryption key to use for the decryption.</param>
-	public string Decrypt(byte[] bytes, Encoding encoding, string privateKey)
+	public string Decrypt(byte[] bytes, Encoding encoding, byte[] privateKey)
 	{
 		ArgumentNullException.ThrowIfNull(bytes);
 		ArgumentNullException.ThrowIfNull(encoding);
 		ArgumentNullException.ThrowIfNull(privateKey);
-		ArgumentException.ThrowIfNullOrWhiteSpace(privateKey);
 		return encoding.GetString(Decrypt(bytes, privateKey));
 	}
 
@@ -164,11 +167,10 @@ public class MLKemHybrid : IAsymmetricEncryption
 	/// </summary>
 	/// <param name="bytes">Bytes to decrypt.</param>
 	/// <param name="privateKey">Private key to use for the decryption.</param>
-	public byte[] Decrypt(byte[] bytes, string privateKey)
+	public byte[] Decrypt(byte[] bytes, byte[] privateKey)
 	{
 		ArgumentNullException.ThrowIfNull(bytes);
 		ArgumentNullException.ThrowIfNull(privateKey);
-		ArgumentException.ThrowIfNullOrWhiteSpace(privateKey);
 		var byteSpan = bytes.AsSpan();
 		var cipherLength = BitConverter.ToInt32(byteSpan[..4]);
 
@@ -181,9 +183,9 @@ public class MLKemHybrid : IAsymmetricEncryption
 		return aes.Decrypt([.. encryptedBytes], sharedSecret);
 	}
 
-	private byte[] Decapsulate(Span<byte> cipherText, string privateKey)
+	private byte[] Decapsulate(Span<byte> cipherText, byte[] privateKey)
 	{
-		using var receiver = MLKem.ImportDecapsulationKey(_algorithm, Convert.FromBase64String(privateKey));
+		using var receiver = MLKem.ImportDecapsulationKey(_algorithm, privateKey);
 		return receiver.Decapsulate([.. cipherText]);
 	}
 

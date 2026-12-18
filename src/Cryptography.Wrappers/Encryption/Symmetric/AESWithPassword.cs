@@ -5,20 +5,41 @@ namespace Cryptography.Wrappers.Encryption.Symmetric;
 
 /// <summary>
 ///     Wrapper around the symmetrical AES encryption. Offers encryption/decryption using a string
-///     password. The password will automatically be strongly hashed.
+///     password. The password will automatically be strongly hashed using PBKDF2-SHA512.
 /// </summary>
 public class AESWithPassword
 {
-	private readonly int _iterations;
+	private readonly PBKDF2 _pbkdf2;
 
 	/// <summary>
 	///     Initializes a new instance of the <see cref="AESWithPassword" /> class,
 	///     setting how many iterations the used passwords should be hashed with.
 	/// </summary>
-	/// <param name="iterations">Number of iterations to use for hashing the passwords.</param>
-	public AESWithPassword(int iterations = 1 << 15)
+	/// <param name="iterations">Number of iterations to use for hashing the passwords, defaults to 2^15.</param>
+	public AESWithPassword(int iterations) : this()
 	{
-		_iterations = iterations;
+		_pbkdf2.Configuration.Iterations = iterations;
+	}
+
+	/// <summary>
+	///     Initializes a new instance of the <see cref="AESWithPassword" /> class with a default PBKDF2 configuration.
+	/// </summary>
+	public AESWithPassword() : this(new PBKDF2
+	{
+		Configuration =
+		{
+			HashAlgorithmName = HashAlgorithmName.SHA512
+		}
+	})
+	{
+	}
+
+	/// <summary>
+	///     Initializes a new instance of the <see cref="AESWithPassword" /> class with a specific PBKDF2 instance for hashing.
+	/// </summary>
+	public AESWithPassword(PBKDF2 pbkdf2)
+	{
+		_pbkdf2 = pbkdf2;
 	}
 
 	private static byte[] Transform(byte[] bytes, Func<ICryptoTransform> selectCryptoTransform)
@@ -109,26 +130,13 @@ public class AESWithPassword
 
 	private byte[] CreateKey(string password, byte[] salt)
 	{
-		var pbkdf2 = CreatePBKDF2();
-		return pbkdf2.PerformHashing(password, salt, _iterations, salt.Length);
+		return _pbkdf2.PerformHashing(password, salt, _pbkdf2.Configuration.Iterations, salt.Length);
 	}
 
 	private SaltAndKey CreateSaltAndKey(string password, int saltLength)
 	{
-		var pbkdf2 = CreatePBKDF2();
 		var salt = RandomNumberGenerator.GetBytes(saltLength);
-		return new SaltAndKey { Salt = salt, Key = pbkdf2.PerformHashing(password, salt, _iterations, saltLength) };
-	}
-
-	private static PBKDF2 CreatePBKDF2()
-	{
-		return new PBKDF2
-		{
-			Configuration =
-			{
-				HashAlgorithmName = HashAlgorithmName.SHA512
-			}
-		};
+		return new SaltAndKey { Salt = salt, Key = _pbkdf2.PerformHashing(password, salt, _pbkdf2.Configuration.Iterations, saltLength) };
 	}
 
 	private class SaltAndKey

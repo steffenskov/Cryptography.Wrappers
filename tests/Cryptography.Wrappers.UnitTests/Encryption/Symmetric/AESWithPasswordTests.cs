@@ -27,7 +27,7 @@ public class AESWithPasswordTests
 	public void AESWithPassword_EncryptString_CanDecryptUsingSameKey()
 	{
 		// Arrange
-		var aes = new AESWithPassword();
+		var aes = new AESWithPassword(1 << 15);
 		var key = "My secret";
 
 		// Act

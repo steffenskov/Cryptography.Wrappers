@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
-using HMAC = Cryptography.Wrappers.Signing.HMAC;
+using HMAC = Cryptography.Wrappers.Authentication.HMAC;
 
-namespace Cryptography.Wrappers.UnitTests.Signing;
+namespace Cryptography.Wrappers.UnitTests.Authentication;
 
 public class HMACTests
 {

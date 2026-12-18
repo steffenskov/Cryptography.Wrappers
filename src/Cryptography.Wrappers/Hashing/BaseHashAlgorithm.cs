@@ -35,7 +35,7 @@ public abstract class BaseHashAlgorithm<T> : IHashingAlgorithm
 			throw new ArgumentNullException(nameof(correctHash), "correctHash is null");
 		}
 
-		return correctHash?.Length == HashLength;
+		return correctHash.Length == HashLength;
 	}
 
 	public bool ValidateHash(string input, string correctHash)
@@ -60,16 +60,14 @@ public abstract class BaseHashAlgorithm<T> : IHashingAlgorithm
 
 	private string HashBytes(byte[] bytes)
 	{
-		using (var hasher = constructor())
+		using var hasher = constructor();
+		var result = hasher.ComputeHash(bytes);
+		var sb = new StringBuilder(HashLength);
+		foreach (var bt in result)
 		{
-			var result = hasher.ComputeHash(bytes);
-			var sb = new StringBuilder(HashLength);
-			foreach (var bt in result)
-			{
-				sb.Append(bt.ToString("x2").ToLower());
-			}
-
-			return sb.ToString();
+			sb.Append(bt.ToString("x2").ToLowerInvariant());
 		}
+
+		return sb.ToString();
 	}
 }

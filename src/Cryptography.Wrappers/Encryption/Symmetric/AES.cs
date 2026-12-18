@@ -27,6 +27,12 @@ public class AES
 		return aes.Key;
 	}
 
+	static internal int GetKeySize()
+	{
+		using var aes = Aes.Create();
+		return aes.LegalKeySizes.Max(keySize => keySize.MaxSize);
+	}
+
 	private static byte[] Transform(byte[] bytes, Func<ICryptoTransform> selectCryptoTransform)
 	{
 		using var transform = selectCryptoTransform();

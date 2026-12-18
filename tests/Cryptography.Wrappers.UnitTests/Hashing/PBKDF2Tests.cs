@@ -27,6 +27,17 @@ public class PBKDF2Tests
 	}
 
 	[Fact]
+	public void CreateHash_EmptySalt_Throws()
+	{
+		// Arrange
+		var algorithm = new PBKDF2();
+
+		// Act && Assert
+		var ex = Assert.Throws<ArgumentOutOfRangeException>(() => algorithm.CreateHash(string.Empty, []));
+		Assert.Contains("Salt cannot be empty", ex.Message);
+	}
+
+	[Fact]
 	public void CreateHash_ProperInput_Hashes()
 	{
 		// Arrange

@@ -277,4 +277,84 @@ public class RSATests
 		// Assert
 		Assert.ThrowsAny<CryptographicException>(() => rsa.Decrypt(encrypted, wrongKey));
 	}
+
+	[Fact]
+	public void DecryptBytes_WasEncryptedWithOldVersion_StillDecrypts()
+	{
+		// Arrange
+		var rsa = new RSA();
+		var bytes = "Hello world"u8.ToArray();
+		var keyPair = rsa.GenerateKeyPair();
+
+		using var cipher = RSA.CreateCipherForEncryption(keyPair.PublicKey);
+#pragma warning disable SYSLIB0064
+		var encryptedValue = cipher.Encrypt(bytes, false);
+#pragma warning restore SYSLIB0064
+
+		// Act
+		var decryptedValue = rsa.Decrypt(encryptedValue, keyPair.PrivateKey);
+
+		// Assert
+		Assert.True(bytes.SequenceEqual(decryptedValue));
+	}
+
+	[Fact]
+	public void DecryptBytes_WasEncryptedWithAnyPadding_StillDecrypts()
+	{
+		// Arrange
+		foreach (var padding in Enum.GetValues<RsaPaddingMode>())
+		{
+			var rsa = new RSA(padding);
+			var bytes = "Hello world"u8.ToArray();
+			var keyPair = rsa.GenerateKeyPair();
+
+			var encryptedValue = rsa.Encrypt(bytes, keyPair.PublicKey);
+
+			// Act
+			var decryptedValue = new RSA().Decrypt(encryptedValue, keyPair.PrivateKey);
+
+			// Assert
+			Assert.True(bytes.SequenceEqual(decryptedValue));
+		}
+	}
+
+	[Fact]
+	public void DecryptBytes_WasEncryptedWithXmlKey_StillDecrypts()
+	{
+		// Arrange
+		var value = "Hello world"u8.ToArray();
+		using var cipher = new RSACryptoServiceProvider();
+		cipher.PersistKeyInCsp = false;
+		var publicKey = Encoding.UTF8.GetBytes(cipher.ToXmlString(false));
+		var privateKey = cipher.ExportPkcs8PrivateKey();
+
+		var rsa = new RSA();
+		var encryptedValue = rsa.Encrypt(value, publicKey);
+
+		// Act
+		var decrypted = rsa.Decrypt(encryptedValue, privateKey);
+
+		// Assert
+		Assert.True(value.SequenceEqual(decrypted));
+	}
+
+	[Fact]
+	public void DecryptBytes_WithXmlKey_StillDecrypts()
+	{
+		// Arrange
+		var value = "Hello world"u8.ToArray();
+		using var cipher = new RSACryptoServiceProvider();
+		cipher.PersistKeyInCsp = false;
+		var publicKey = cipher.ExportSubjectPublicKeyInfo();
+		var privateKey = Encoding.UTF8.GetBytes(cipher.ToXmlString(true));
+
+		var rsa = new RSA();
+		var encryptedValue = rsa.Encrypt(value, publicKey);
+
+		// Act
+		var decrypted = rsa.Decrypt(encryptedValue, privateKey);
+
+		// Assert
+		Assert.True(value.SequenceEqual(decrypted));
+	}
 }

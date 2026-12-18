@@ -10,12 +10,10 @@ public class AsymmetricKeyPair
 	/// </summary>
 	/// <param name="publicKey">Public key.</param>
 	/// <param name="privateKey">Private key.</param>
-	public AsymmetricKeyPair(string publicKey, string privateKey)
+	public AsymmetricKeyPair(byte[] publicKey, byte[] privateKey)
 	{
 		ArgumentNullException.ThrowIfNull(publicKey);
 		ArgumentNullException.ThrowIfNull(privateKey);
-		ArgumentException.ThrowIfNullOrWhiteSpace(publicKey);
-		ArgumentException.ThrowIfNullOrWhiteSpace(privateKey);
 		PublicKey = publicKey;
 		PrivateKey = privateKey;
 	}
@@ -24,11 +22,11 @@ public class AsymmetricKeyPair
 	///     Gets the private key.
 	/// </summary>
 	/// <value>The private key.</value>
-	public string PrivateKey { get; }
+	public byte[] PrivateKey { get; }
 
 	/// <summary>
 	///     Gets the public key.
 	/// </summary>
 	/// <value>The public key.</value>
-	public string PublicKey { get; }
+	public byte[] PublicKey { get; }
 }
