@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Wrappers around the .Net native cryptographic algorithms to simplify using them properly.</Description>
+        <PackageProjectUrl>https://github.com/steffenskov/Cryptography.Wrappers</PackageProjectUrl>
+        <PackageTags>Cryptography, Hashing, AES, RSA, HMAC, ML-KEM, Kyber</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="../../README.md" Pack="true" PackagePath="\"/>
+        <None Include="../../CHANGELOG.md" Pack="true" PackagePath="\"/>
+    </ItemGroup>
+</Project>
