@@ -32,7 +32,7 @@ public class HMACTests
 		// Assert
 		var (isValid, retrievedMessage) = hmac.Verify(signed, key);
 		Assert.True(isValid);
-		Assert.True(message.SequenceEqual(retrievedMessage));
+		Assert.Equal(message, retrievedMessage);
 	}
 
 	[Fact]

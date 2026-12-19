@@ -1,5 +1,7 @@
+using Cryptography.Wrappers.Encryption.Asymmetric.Helpers;
 using Cryptography.Wrappers.Encryption.Symmetric;
 using Cryptography.Wrappers.KeyExchange;
+using HKDF = Cryptography.Wrappers.Derivation.HKDF;
 using MLKem = System.Security.Cryptography.MLKem;
 
 namespace Cryptography.Wrappers.Encryption.Asymmetric;
@@ -98,22 +100,25 @@ public class MLKemHybrid : IAsymmetricEncryption
 	{
 		ArgumentNullException.ThrowIfNull(bytes);
 		ArgumentNullException.ThrowIfNull(publicKey);
-		var (cipherText, sharedSecret) = Encapsulate(publicKey);
-
+		var x25519 = new X25519();
+		var hkdf = new HKDF(HashAlgorithmName.SHA512);
 		var aes = new AES();
-		var encryptedBytes = aes.Encrypt(bytes, sharedSecret);
-		var cipherLength = BitConverter.GetBytes(cipherText.Length);
-		return [.. cipherLength, .. cipherText, .. encryptedBytes];
-	}
 
-	private (byte[] CipherText, byte[] SharedSecret) Encapsulate(byte[] publicKey)
-	{
 		var (mlKemKey, x25519Key) = MLKemX25519KeyComposer.Decompose(publicKey);
-		
-		using var sender = MLKem.ImportEncapsulationKey(_algorithm, mlKemKey);
-		sender.Encapsulate(out var cipherText, out var sharedSecret);
 
-		return (cipherText, sharedSecret);
+		using var sender = MLKem.ImportEncapsulationKey(_algorithm, mlKemKey);
+		sender.Encapsulate(out var cipherText, out var mlKemSharedSecret);
+
+		var ephemeralKeys = x25519.GenerateKeyPair();
+		var x25519SharedSecret = x25519.DeriveSecret(ephemeralKeys.PrivateKey, x25519Key);
+		var outputLength = (byte)(aes.GetKeySize() / 8); // key size is in bits
+
+		var finalKey = hkdf.DeriveHybridKey(mlKemSharedSecret, x25519SharedSecret, outputLength);
+
+		var encryptedBytes = aes.Encrypt(bytes, finalKey);
+		var cipherLength = BitConverter.GetBytes(cipherText.Length);
+
+		return [.. cipherLength, .. cipherText, .. ephemeralKeys.PublicKey, outputLength, .. encryptedBytes];
 	}
 
 	#endregion
@@ -171,22 +176,26 @@ public class MLKemHybrid : IAsymmetricEncryption
 	{
 		ArgumentNullException.ThrowIfNull(bytes);
 		ArgumentNullException.ThrowIfNull(privateKey);
+
+		var x25519 = new X25519();
+		var hkdf = new HKDF(HashAlgorithmName.SHA512);
+		var aes = new AES();
+
+		var (mlKemKey, x25519Key) = MLKemX25519KeyComposer.Decompose(privateKey);
 		var byteSpan = bytes.AsSpan();
 		var cipherLength = BitConverter.ToInt32(byteSpan[..4]);
 
 		var cipherText = byteSpan[4..(cipherLength + 4)];
-		var encryptedBytes = byteSpan[(cipherLength + 4)..];
+		var x25519PublicKey = byteSpan[(cipherLength + 4)..(32 + cipherLength + 4)].ToArray();
+		var outputLength = byteSpan[cipherLength + 32 + 4];
+		var encryptedBytes = byteSpan[(cipherLength + 4 + 32 + 1)..];
 
-		var sharedSecret = Decapsulate(cipherText, privateKey);
+		using var receiver = MLKem.ImportDecapsulationKey(_algorithm, mlKemKey);
+		var mlKemSharedSecret = receiver.Decapsulate([.. cipherText]);
+		var x25519SharedSecret = x25519.DeriveSecret(x25519Key, x25519PublicKey);
+		var finalKey = hkdf.DeriveHybridKey(mlKemSharedSecret, x25519SharedSecret, outputLength);
 
-		var aes = new AES();
-		return aes.Decrypt([.. encryptedBytes], sharedSecret);
-	}
-
-	private byte[] Decapsulate(Span<byte> cipherText, byte[] privateKey)
-	{
-		using var receiver = MLKem.ImportDecapsulationKey(_algorithm, privateKey);
-		return receiver.Decapsulate([.. cipherText]);
+		return aes.Decrypt([.. encryptedBytes], finalKey);
 	}
 
 	#endregion

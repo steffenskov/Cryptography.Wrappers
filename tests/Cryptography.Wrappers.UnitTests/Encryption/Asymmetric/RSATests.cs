@@ -295,7 +295,7 @@ public class RSATests
 		var decryptedValue = rsa.Decrypt(encryptedValue, keyPair.PrivateKey);
 
 		// Assert
-		Assert.True(bytes.SequenceEqual(decryptedValue));
+		Assert.Equal(bytes, decryptedValue);
 	}
 
 	[Fact]
@@ -314,7 +314,7 @@ public class RSATests
 			var decryptedValue = new RSA().Decrypt(encryptedValue, keyPair.PrivateKey);
 
 			// Assert
-			Assert.True(bytes.SequenceEqual(decryptedValue));
+			Assert.Equal(bytes, decryptedValue);
 		}
 	}
 
@@ -335,7 +335,7 @@ public class RSATests
 		var decrypted = rsa.Decrypt(encryptedValue, privateKey);
 
 		// Assert
-		Assert.True(value.SequenceEqual(decrypted));
+		Assert.Equal(value, decrypted);
 	}
 
 	[Fact]
@@ -355,6 +355,6 @@ public class RSATests
 		var decrypted = rsa.Decrypt(encryptedValue, privateKey);
 
 		// Assert
-		Assert.True(value.SequenceEqual(decrypted));
+		Assert.Equal(value, decrypted);
 	}
 }

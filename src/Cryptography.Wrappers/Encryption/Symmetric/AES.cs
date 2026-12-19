@@ -27,7 +27,7 @@ public class AES
 		return aes.Key;
 	}
 
-	static internal int GetKeySize()
+	internal int GetKeySize()
 	{
 		using var aes = Aes.Create();
 		return aes.LegalKeySizes.Max(keySize => keySize.MaxSize);

@@ -25,7 +25,7 @@ internal class HKDF
 		// outputLength: 64 bytes = 512 bits. 
 		// (Note: Standard AES is 128/256 bits, but I'm using 64 to match your AES-512 requirement)
 		return System.Security.Cryptography.HKDF.DeriveKey(
-			HashAlgorithmName.SHA512,
+			_hashAlgorithmName,
 			combinedSecrets,
 			outputLength,
 			null, // null for salt, as the two secrets already have high entropy

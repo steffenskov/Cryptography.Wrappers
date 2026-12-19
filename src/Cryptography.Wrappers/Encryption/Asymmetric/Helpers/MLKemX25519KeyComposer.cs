@@ -1,4 +1,4 @@
-namespace Cryptography.Wrappers.Encryption.Asymmetric;
+namespace Cryptography.Wrappers.Encryption.Asymmetric.Helpers;
 
 static internal class MLKemX25519KeyComposer
 {
