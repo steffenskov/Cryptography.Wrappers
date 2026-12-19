@@ -6,34 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [2.7.0] - 2026-10-13
+## [1.0.0] - 2026-12-19
 
 ### Added
 
-- Added [StrongTypedId.OpenApi](https://www.nuget.org/packages/StrongTypedId.OpenApi) package for OpenApi type mapping as replacement for the outdated Swagger package.
-
-## [2.6.0] - 2026-09-14
-
-### Changed
-
-- Updated to .Net 10
-- Removed dependency on `Ckode.Servicelocator`
-
-## [2.5.2] - 2026-01-29
-
-### Fixed
-
-- StrongTypedEnum allowed numbers as string in its constructor, thereby storing the value internally as e.g. "0". This in turn would be the value used in serialization, which could cause problems downstream.
-    - The fix ensures the internal string representation is always the enum's name, not the number.
-
-## [2.5.1] - 2025-10-15
-
-### Added
-
-- Added changelog to the repo.
-
-## [2.5.0] - 2025-10-15
-
-### Added
-
-- Support for LiteDB via the [StrongTypedId.LiteDB](https://www.nuget.org/packages/StrongTypedId.LiteDB) package. 
+- First version of this library. it combines the, now obsolete, [Ckode.Encryption](https://www.nuget.org/packages/Ckode.Encryption) and [Ckode.Hashing](https://www.nuget.org/packages/Ckode.Hashing)
+- Support for ML-KEM Hybrid encryption via the `MLKemHybrid` class, it utilizes ML-KEM plus X25519 key derivation alongside AES encryption to create Post Quantum safe asymmetric encryption and should be considered in favor of RSA.
+- Support for SHA3-256, -384 and -512 hashing.
+- Support for Optimal asymmetric encryption padding in PBKDF2
