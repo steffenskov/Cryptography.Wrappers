@@ -116,9 +116,8 @@ public class MLKemHybrid : IAsymmetricEncryption
 		var finalKey = hkdf.DeriveHybridKey(mlKemSharedSecret, x25519SharedSecret, outputLength);
 
 		var encryptedBytes = aes.Encrypt(bytes, finalKey);
-		var cipherLength = BitConverter.GetBytes(cipherText.Length);
 
-		return [.. cipherLength, .. cipherText, .. ephemeralKeys.PublicKey, outputLength, .. encryptedBytes];
+		return new MLKemBundle(cipherText.Length, cipherText, ephemeralKeys.PublicKey, outputLength, encryptedBytes).GetBundle();
 	}
 
 	#endregion
@@ -182,17 +181,13 @@ public class MLKemHybrid : IAsymmetricEncryption
 		var aes = new AES();
 
 		var (mlKemKey, x25519Key) = MLKemX25519KeyComposer.Decompose(privateKey);
-		var byteSpan = bytes.AsSpan();
-		var cipherLength = BitConverter.ToInt32(byteSpan[..4]);
 
-		var cipherText = byteSpan[4..(cipherLength + 4)];
-		var x25519PublicKey = byteSpan[(cipherLength + 4)..(32 + cipherLength + 4)].ToArray();
-		var outputLength = byteSpan[cipherLength + 32 + 4];
-		var encryptedBytes = byteSpan[(cipherLength + 4 + 32 + 1)..];
+		var bundle = new MLKemBundle(bytes);
+		var (cipherText, ephemeralPublicKey, outputLength, encryptedBytes) = bundle;
 
 		using var receiver = MLKem.ImportDecapsulationKey(_algorithm, mlKemKey);
 		var mlKemSharedSecret = receiver.Decapsulate([.. cipherText]);
-		var x25519SharedSecret = x25519.DeriveSecret(x25519Key, x25519PublicKey);
+		var x25519SharedSecret = x25519.DeriveSecret(x25519Key, ephemeralPublicKey);
 		var finalKey = hkdf.DeriveHybridKey(mlKemSharedSecret, x25519SharedSecret, outputLength);
 
 		return aes.Decrypt([.. encryptedBytes], finalKey);

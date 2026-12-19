@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-19
+
+### Fixed
+
+- Changed how the ML-KEM Hybrid encryption result is serialized internally to byte[] to ensure deterministic endianness.
+
 ## [1.0.0] - 2026-12-19
 
 ### Added
