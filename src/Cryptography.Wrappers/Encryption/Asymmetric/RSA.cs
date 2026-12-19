@@ -200,7 +200,7 @@ public class RSA : IAsymmetricEncryption
 		return cipher;
 	}
 
-	static internal RSACryptoServiceProvider CreateCipherForEncryption(byte[] publicKey)
+	private static RSACryptoServiceProvider CreateCipherForEncryption(byte[] publicKey)
 	{
 		ArgumentNullException.ThrowIfNull(publicKey);
 

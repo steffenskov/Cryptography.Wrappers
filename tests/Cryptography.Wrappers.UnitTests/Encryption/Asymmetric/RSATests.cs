@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Cryptography.Wrappers.UnitTests.LegacyAlgorithms;
 using RSA = Cryptography.Wrappers.Encryption.Asymmetric.RSA;
 
 namespace Cryptography.Wrappers.UnitTests.Encryption.Asymmetric;
@@ -282,17 +283,18 @@ public class RSATests
 	public void DecryptBytes_WasEncryptedWithOldVersion_StillDecrypts()
 	{
 		// Arrange
+#pragma warning disable CS0612 // Type or member is obsolete
+		var legacy = new RSA_Legacy();
+#pragma warning restore CS0612 // Type or member is obsolete
 		var rsa = new RSA();
 		var bytes = "Hello world"u8.ToArray();
-		var keyPair = rsa.GenerateKeyPair();
+		using var cipher = new RSACryptoServiceProvider();
+		cipher.PersistKeyInCsp = false;
 
-		using var cipher = RSA.CreateCipherForEncryption(keyPair.PublicKey);
-#pragma warning disable SYSLIB0064
-		var encryptedValue = cipher.Encrypt(bytes, false);
-#pragma warning restore SYSLIB0064
+		var encryptedValue = legacy.Encrypt(bytes, cipher.ToXmlString(false));
 
 		// Act
-		var decryptedValue = rsa.Decrypt(encryptedValue, keyPair.PrivateKey);
+		var decryptedValue = rsa.Decrypt(encryptedValue, cipher.ExportPkcs8PrivateKey());
 
 		// Assert
 		Assert.Equal(bytes, decryptedValue);
