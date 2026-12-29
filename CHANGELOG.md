@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Added the `MLDsa` class, which wraps the built-in ML-DSA implementation for signing and verification of signed messages in a Post Quantum safe manner.
+
+### Changed
+
+- Moved the `HMAC` class into the namespace `Cryptography.Wrappers.Signing.Symmetric` as it serves largely a similar purpose to the new `MLDsa`.
+
 ## [1.0.1] - 2026-12-19
 
 ### Fixed
