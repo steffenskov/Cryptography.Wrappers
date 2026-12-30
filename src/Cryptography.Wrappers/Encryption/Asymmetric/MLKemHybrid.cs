@@ -9,6 +9,7 @@ namespace Cryptography.Wrappers.Encryption.Asymmetric;
 /// <summary>
 ///     Wrapper around the MLKEM / Kyber algorithm for generating a shared secret. Then using that secret as key for AES
 ///     encryption (The Hybrid aspect)
+///     This hybrid approach is also known as Post-Quantum Extended Diffie–Hellman.
 /// </summary>
 public class MLKemHybrid : IAsymmetricEncryption
 {

@@ -49,7 +49,7 @@ public class HMAC : ISigning<byte[]>
 	#region Sign
 
 	/// <summary>
-	///     Signs a data using the supplied encoding and key.
+	///     Signs data using the supplied encoding and key.
 	/// </summary>
 	/// <param name="data">data to sign</param>
 	/// <param name="encoding">encoding to use for signing</param>
@@ -61,7 +61,7 @@ public class HMAC : ISigning<byte[]>
 	}
 
 	/// <summary>
-	///     Signs a data using the supplied key.
+	///     Signs data using the supplied key.
 	/// </summary>
 	/// <param name="data">data to sign</param>
 	/// <param name="key">key to use for signing</param>
