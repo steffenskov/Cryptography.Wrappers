@@ -141,43 +141,6 @@ static file class Extensions
 			};
 		}
 	}
-
-	extension(MLDsaAlgorithm algorithm)
-	{
-		public MLDsaAlgorithms ToEnum()
-		{
-			if (algorithm == MLDsaAlgorithm.MLDsa44)
-			{
-				return MLDsaAlgorithms.MLDsa44;
-			}
-
-			if (algorithm == MLDsaAlgorithm.MLDsa65)
-			{
-				return MLDsaAlgorithms.MLDsa65;
-			}
-
-			if (algorithm == MLDsaAlgorithm.MLDsa87)
-			{
-				return MLDsaAlgorithms.MLDsa87;
-			}
-
-			throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm.Name, $"MLDsaAlgorithm with name {algorithm.Name} is not supported");
-		}
-	}
-
-	extension(MLDsaAlgorithms algorithm)
-	{
-		public MLDsaAlgorithm ToImplementation()
-		{
-			return algorithm switch
-			{
-				MLDsaAlgorithms.MLDsa44 => MLDsaAlgorithm.MLDsa44,
-				MLDsaAlgorithms.MLDsa65 => MLDsaAlgorithm.MLDsa65,
-				MLDsaAlgorithms.MLDsa87 => MLDsaAlgorithm.MLDsa87,
-				_ => throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm, $"MLDsaAlgorithms value {algorithm} is not supported")
-			};
-		}
-	}
 }
 
 #endregion

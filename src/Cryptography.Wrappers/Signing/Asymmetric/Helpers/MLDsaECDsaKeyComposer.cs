@@ -21,7 +21,7 @@ static internal class MLDsaECDsaKeyComposer
 		var byteSpan = composedKey.AsSpan();
 		var ecdsaKeyLength = BinaryPrimitives.ReadInt32LittleEndian(byteSpan);
 
-		var ecdsaKey = composedKey[sizeof(int)..ecdsaKeyLength];
+		var ecdsaKey = composedKey[sizeof(int)..(ecdsaKeyLength + sizeof(int))];
 		var mldsaKey = composedKey[(sizeof(int) + ecdsaKeyLength)..];
 		return (mldsaKey, ecdsaKey);
 	}
