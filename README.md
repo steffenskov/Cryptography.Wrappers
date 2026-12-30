@@ -8,8 +8,6 @@ A collection of wrappers for a variety of cryptography needs.
 The wrappers are categorized by namespaces and currently contains:
 
 ```
-│── Authentication
-│   └── HMAC
 │── Encryption
 │   ├── Asymmetric
 │   │   ├── MLKemHybrid
@@ -17,16 +15,24 @@ The wrappers are categorized by namespaces and currently contains:
 │   └── Symmetric
 │       ├── AES
 │       └── AESWithPassword
-└── Hashing
-    ├── MD5
-    ├── PBKDF2
-    ├── SHA1
-    ├── SHA3_256
-    ├── SHA3_384
-    ├── SHA3_512
-    ├── SHA256
-    ├── SHA384
-    └── SHA512
+│── Hashing
+│   ├── MD5
+│   ├── PBKDF2
+│   ├── SHA1
+│   ├── SHA3_256
+│   ├── SHA3_384
+│   ├── SHA3_512
+│   ├── SHA256
+│   ├── SHA384
+│   └── SHA512
+└── Signing
+    ├── Asymmetric
+    │   ├── ECDsa
+    │   ├── MLDsa
+    │   └── MLDsaHybrid
+    └── Symmetric
+        └── HMAC
+
 ```
 
 # Installation
@@ -125,3 +131,35 @@ This one involves using a servicelocator/dependency injection tool of sorts, her
 **Note:**
 PBKDF2 does not implement the IHashingAlgorithm interface, but rather IPasswordHashingAlgorithm. The signature of the two interfaces is (currently) identical, but it may differ in the future.
 Furthermore, this offers a slight amount of protection against improperly using a non-password suited hashing algorithm when using dependency injection/servicelocator.
+
+# Signing
+
+Like with encryption, you need to determine if you need asymmetric or symmetric signing. For symmetric signing you can use `HMAC` with a single pre-shared key. This only proves the data stems from someone who knows the key, and as such
+lacks Non-Repudiation.
+If you need to prove specifically that data came from a single sender, you should stick to asymmetric signing. Data can only be signed with the private key, and is verified with the public key, so you'll know for certain the data stems from
+the owner of the private key.
+For asymmetric you have a few options: `ECDSA`, which is a somewhat classic approach, as well as the newer `ML-DSA` which is for Post Quantum safety, as well as the hybrid setup `MLDsaHybrid` which combines the two, to protect against both
+conventional and quantum based attacks.
+Do note the hybrid solution is both the slowest and the most storage hungry approach.
+
+## Examples:
+
+*Sign a string:*
+
+    var hmac = new Cryptography.Wrappers.Signing.Symmetric.HMAC();
+    var key = hmac.GenerateKey(); // Store this somewhere safe
+    var signedData = hmac.Sign("Hello world", Encoding.UTF8, key);
+
+*Sign a byte array asymmetrically:*
+
+    var ecdsa = new Cryptography.Wrappers.Signing.Asymmetric.ECDsa();
+    var keys = ecdsa.GenerateKeyPair(ECCurves.NistP256); // Store the private key safely, and share the public key with whoever needs to verify the data
+    byte[] data = GetImportantDataFromSomewhere();
+    var signedData = ecdsa.Sign(data, keys.PrivateKey);
+
+*Verify the signed data from ECDSA:*
+
+    byte[] signedData = GetSignedDataFromSomewhere();
+    var ecdsa = new Cryptography.Wrappers.Signing.Asymmetric.ECDsa();
+    var publicKey = GetPublicKeyFromSomewhere();
+    var (data, isValid) = ecdsa.Verify(signedData, publicKey);
