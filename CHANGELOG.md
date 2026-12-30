@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Moved the `HMAC` class into the namespace `Cryptography.Wrappers.Signing.Symmetric` as it somewhat serves a similar purpose to the new `MLDsa` found in `Cryptography.Wrappers.Signing.Asymmetric`.
+- Changed the return type from `Verify` methods on the `HMAC` class to `SigningVerificationResult<T>`
+- Changed namespace of the `AsymmetricKeyPair` class as it's now used across both the `Encryption` and `Signing` namespace.
 
 ## [1.0.1] - 2026-12-19
 
@@ -31,6 +33,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First version of this library. it combines the, now obsolete, [Ckode.Encryption](https://www.nuget.org/packages/Ckode.Encryption) and [Ckode.Hashing](https://www.nuget.org/packages/Ckode.Hashing)
 - Support for ML-KEM Hybrid encryption via the `MLKemHybrid` class, it utilizes ML-KEM plus X25519 key derivation alongside AES encryption to create Post Quantum safe asymmetric encryption and should be considered in favor of RSA. This is
-  also known as [Post-Quantum Extended Diffie–Hellman](https://en.wikipedia.org/wiki/Post-Quantum_Extended_Diffie%E2%80%93Hellman)
+  the same approach as [Post-Quantum Extended Diffie–Hellman](https://en.wikipedia.org/wiki/Post-Quantum_Extended_Diffie%E2%80%93Hellman)
 - Support for SHA3-256, -384 and -512 hashing.
 - Support for Optimal asymmetric encryption padding in PBKDF2

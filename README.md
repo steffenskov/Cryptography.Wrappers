@@ -44,7 +44,7 @@ clone the source instead if that suits your needs better.
 
 When working with encryption, initially you'll need to determine if you need asymmetric or symmetric encryption. In case of asymmetric I'd recommend considering the MLKemHybrid approach, which is a rather
 new [Post-quantum cryptography](https://en.wikipedia.org/wiki/Post-quantum_cryptography) (PQC) approach.
-It mixes the [ML-KEM](https://en.wikipedia.org/wiki/ML-KEM) (also knows as "Kyber") key encapsulation mechanism with the [X25519](https://en.wikipedia.org/wiki/Curve25519) key agreement scheme as described
+It mixes the [ML-KEM](https://en.wikipedia.org/wiki/ML-KEM) (also knows as "Kyber") key encapsulation mechanism with the [X25519](https://en.wikipedia.org/wiki/Curve25519) key agreement scheme like described
 in [Post-Quantum Extended Diffie–Hellman](https://en.wikipedia.org/wiki/Post-Quantum_Extended_Diffie%E2%80%93Hellman) to generate a safe key to use with [AES](https://en.wikipedia.org/wiki/Advanced_Encryption_Standard) for the actual
 encryption.
 

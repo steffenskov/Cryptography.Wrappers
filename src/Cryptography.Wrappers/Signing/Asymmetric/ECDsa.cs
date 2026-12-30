@@ -60,7 +60,7 @@ public class ECDsa : ISigning<ReadOnlySpan<byte>>
 			throw new ArgumentException($"The combined data used a different curve ({curve}) than the public key supplied ({keyCurve})", nameof(publicKey));
 		}
 
-		return ecdsa.VerifyData(data, signature, HashAlgorithmName.SHA256); // TODO: Make hash algo configurable and bundle it
+		return ecdsa.VerifyData(data, signature, curve.DeriveHashAlgorithm());
 	}
 
 	#endregion
@@ -101,7 +101,7 @@ public class ECDsa : ISigning<ReadOnlySpan<byte>>
 
 		var parameters = ecdsa.ExportParameters(false);
 		var curve = parameters.Curve.ToEnum();
-		var signature = ecdsa.SignData(data, HashAlgorithmName.SHA256); // TODO: Make hash algo configurable and bundle it
+		var signature = ecdsa.SignData(data, curve.DeriveHashAlgorithm());
 
 		return (signature, curve);
 	}
@@ -216,6 +216,38 @@ static file class Extensions
 
 	extension(ECCurves curve)
 	{
+		public HashAlgorithmName DeriveHashAlgorithm()
+		{
+			return curve switch
+			{
+				// 128-bit security level (curves <= 256 bits)
+				ECCurves.BrainpoolP160r1 => HashAlgorithmName.SHA256,
+				ECCurves.BrainpoolP160t1 => HashAlgorithmName.SHA256,
+				ECCurves.BrainpoolP192r1 => HashAlgorithmName.SHA256,
+				ECCurves.BrainpoolP192t1 => HashAlgorithmName.SHA256,
+				ECCurves.BrainpoolP224r1 => HashAlgorithmName.SHA256,
+				ECCurves.BrainpoolP224t1 => HashAlgorithmName.SHA256,
+				ECCurves.BrainpoolP256r1 => HashAlgorithmName.SHA256,
+				ECCurves.BrainpoolP256t1 => HashAlgorithmName.SHA256,
+				ECCurves.NistP256 => HashAlgorithmName.SHA256,
+
+				// 192-bit security level (curves <= 384 bits)
+				// P320 is included here as it exceeds the 256-bit threshold
+				ECCurves.BrainpoolP320r1 => HashAlgorithmName.SHA384,
+				ECCurves.BrainpoolP320t1 => HashAlgorithmName.SHA384,
+				ECCurves.BrainpoolP384r1 => HashAlgorithmName.SHA384,
+				ECCurves.BrainpoolP384t1 => HashAlgorithmName.SHA384,
+				ECCurves.NistP384 => HashAlgorithmName.SHA384,
+
+				// 256-bit security level (curves >= 512 bits)
+				ECCurves.BrainpoolP512r1 => HashAlgorithmName.SHA512,
+				ECCurves.BrainpoolP512t1 => HashAlgorithmName.SHA512,
+				ECCurves.NistP521 => HashAlgorithmName.SHA512,
+
+				_ => throw new ArgumentOutOfRangeException(nameof(curve), curve, $"ECCurves value {curve} is not supported")
+			};
+		}
+
 		public ECCurve ToImplementation()
 		{
 			return curve switch

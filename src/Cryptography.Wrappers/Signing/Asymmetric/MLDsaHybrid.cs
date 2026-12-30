@@ -5,7 +5,7 @@ namespace Cryptography.Wrappers.Signing.Asymmetric;
 /// <summary>
 ///     Wrapper around the ML-DSA + ECDSA algorithms for signing data and verifying that signature.
 ///     Data is signing with both algorithms, and both signatures are verified. This hybrid setup is inspired by the
-///     Post-Quantum Extended Diffie–Hellman approach for encryption.
+///     MLKemHybrid approach for encryption.
 /// </summary>
 public class MLDsaHybrid : ISigning<ReadOnlySpan<byte>>
 {
