@@ -147,7 +147,7 @@ Do note the hybrid solution is both the slowest and the most storage hungry appr
 *Sign a string:*
 
     var hmac = new Cryptography.Wrappers.Signing.Symmetric.HMAC();
-    var key = hmac.GenerateKey(); // Store this somewhere safe
+    var key = Cryptography.Wrappers.Signing.Symmetric.HMAC.GenerateKey(); // Store this somewhere safe
     var signedData = hmac.Sign("Hello world", Encoding.UTF8, key);
 
 *Sign a byte array asymmetrically:*
