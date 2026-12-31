@@ -7,8 +7,8 @@ using MLKem = System.Security.Cryptography.MLKem;
 namespace Cryptography.Wrappers.Encryption.Asymmetric;
 
 /// <summary>
-///     Wrapper around the MLKEM / Kyber algorithm for generating a shared secret. Then using that secret as key for AES
-///     encryption (The Hybrid aspect)
+///     Wrapper around the MLKEM / Kyber algorithm coupled with X25519 for generating a shared secret. Then using that
+///     secret as key for AES encryption.
 /// </summary>
 public class MLKemHybrid : IAsymmetricEncryption
 {

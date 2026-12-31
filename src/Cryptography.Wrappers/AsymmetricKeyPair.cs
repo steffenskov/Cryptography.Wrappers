@@ -1,4 +1,4 @@
-namespace Cryptography.Wrappers.Encryption.Asymmetric;
+namespace Cryptography.Wrappers;
 
 /// <summary>
 ///     Represent a pair of matching public and private keys.

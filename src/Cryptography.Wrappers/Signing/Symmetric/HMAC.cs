@@ -1,12 +1,12 @@
-namespace Cryptography.Wrappers.Authentication;
+namespace Cryptography.Wrappers.Signing.Symmetric;
 
 public delegate KeyedHashAlgorithm KeyedHashAlgorithmFactory(byte[] key);
 
 /// <summary>
-///     Wrapper class around HMAC based algorithms. Offer signing and verification of messages using fixed-time
+///     Wrapper class around HMAC based algorithms. Offer signing and verification of datas using fixed-time
 ///     comparison for verification.
 /// </summary>
-public class HMAC
+public class HMAC : ISigning<byte[]>
 {
 	private readonly KeyedHashAlgorithmFactory _algorithmFactory;
 
@@ -49,30 +49,30 @@ public class HMAC
 	#region Sign
 
 	/// <summary>
-	///     Signs a message using the supplied encoding and key.
+	///     Signs data using the supplied encoding and key.
 	/// </summary>
-	/// <param name="message">message to sign</param>
+	/// <param name="data">data to sign</param>
 	/// <param name="encoding">encoding to use for signing</param>
 	/// <param name="key">key to use for signing</param>
-	/// <returns>HMAC signature and message combined</returns>
-	public byte[] Sign(string message, Encoding encoding, byte[] key)
+	/// <returns>HMAC signature and data combined</returns>
+	public byte[] Sign(string data, Encoding encoding, byte[] key)
 	{
-		return Sign(encoding.GetBytes(message), key);
+		return Sign(encoding.GetBytes(data), key);
 	}
 
 	/// <summary>
-	///     Signs a message using the supplied key.
+	///     Signs data using the supplied key.
 	/// </summary>
-	/// <param name="message">message to sign</param>
+	/// <param name="data">data to sign</param>
 	/// <param name="key">key to use for signing</param>
-	/// <returns>HMAC signature and message combined</returns>
-	public byte[] Sign(byte[] message, byte[] key)
+	/// <returns>HMAC signature and data combined</returns>
+	public byte[] Sign(byte[] data, byte[] key)
 	{
 		using var hmac = _algorithmFactory(key);
 
-		var hash = hmac.ComputeHash(message);
+		var hash = hmac.ComputeHash(data);
 
-		return [.. hash, .. message];
+		return [.. hash, .. data];
 	}
 
 	#endregion
@@ -80,35 +80,36 @@ public class HMAC
 	#region Verify
 
 	/// <summary>
-	///     Verifies a combined HMAC signature and message, and returns the message as a string using the supplied encoding.
+	///     Verifies a combined HMAC signature and data, and returns the data as a string using the supplied encoding.
 	/// </summary>
-	/// <param name="combinedMessage">The combined HMAC signature and message.</param>
-	/// <param name="encoding">encoding to use for decoding the message</param>
+	/// <param name="combinedData">The combined HMAC signature and data.</param>
+	/// <param name="encoding">encoding to use for decoding the data</param>
 	/// <param name="key">key that was used for signing</param>
-	/// <returns>Verification answer as well as message</returns>
-	public (bool IsValid, string Message) Verify(byte[] combinedMessage, Encoding encoding, byte[] key)
+	/// <returns>Verification answer as well as data</returns>
+	public SigningVerificationResult<string> Verify(byte[] combinedData, Encoding encoding, byte[] key)
 	{
-		var (isValid, message) = Verify(combinedMessage, key);
-		return (isValid, encoding.GetString(message));
+		var (data, isValid) = Verify(combinedData, key);
+		return SigningVerificationResult.Create(encoding.GetString(data), isValid);
 	}
 
 	/// <summary>
-	///     Verifies a combined HMAC signature and message, and returns the message.
+	///     Verifies a combined HMAC signature and data, and returns the data.
 	/// </summary>
-	/// <param name="combinedMessage">The combined HMAC signature and message.</param>
+	/// <param name="combinedData">The combined HMAC signature and data.</param>
 	/// <param name="key">key that was used for signing</param>
-	/// <returns>Verification answer as well as message</returns>
-	public (bool IsValid, byte[] Message) Verify(byte[] combinedMessage, byte[] key)
+	/// <returns>Verification answer as well as data</returns>
+	public SigningVerificationResult<byte[]> Verify(byte[] combinedData, byte[] key)
 	{
 		using var hmac = _algorithmFactory(key);
-		var hashLength = hmac.HashSize / 8;
-		var signedHmac = combinedMessage[..hashLength];
-		var message = combinedMessage[hashLength..];
 
-		var computedHmac = hmac.ComputeHash(message);
+		var hashLength = hmac.HashSize / 8;
+		var signedHmac = combinedData[..hashLength];
+		var data = combinedData[hashLength..];
+
+		var computedHmac = hmac.ComputeHash(data);
 		var isValid = CryptographicOperations.FixedTimeEquals(computedHmac, signedHmac);
 
-		return (isValid, message);
+		return SigningVerificationResult.Create(data, isValid);
 	}
 
 	#endregion
